@@ -85,33 +85,38 @@
     </form>
   </main>
   
-    <section class="documentation">
+<section class="documentation">
 
     <h1>Week 5 – Project documentation</h1>
 
     <p>
         I made an AI chat application that runs on my Linux server.
-        It uses Flask, Ollama and MariaDB.
+        I can ask questions in the browser and get answers from a
+        locally running AI model. The application uses Flask,
+        Ollama and MariaDB.
     </p>
 
     <h2>1. Project links</h2>
 
     <ul>
         <li>
+            Website:
             <a href="http://193.166.24.219/viikko5/">
-                Chat application
+                Open the chat
             </a>
         </li>
 
         <li>
+            GitHub:
             <a href="https://github.com/nour4557/Viiko5linux">
-                GitHub repository
+                Viiko5linux
             </a>
         </li>
 
         <li>
+            GitHub Actions:
             <a href="https://github.com/nour4557/Viiko5linux/actions">
-                GitHub Actions – workflow results
+                Workflow results
             </a>
         </li>
     </ul>
@@ -119,36 +124,93 @@
     <h2>2. How it works</h2>
 
     <p>
-        The request goes from the browser to Nginx,
-        Flask and Ollama. Ollama generates the answer,
-        which is shown in the chat.
-        MariaDB saves the messages.
+        The request goes through:
+        <strong>Browser → Nginx → Flask/Gunicorn → Ollama</strong>
     </p>
 
+    <ol>
+        <li>I write a question in the browser.</li>
+        <li>Nginx receives the request.</li>
+        <li>Flask handles the request.</li>
+        <li>Ollama generates an answer.</li>
+        <li>The answer is shown in the browser.</li>
+    </ol>
+
     <p>
-        I used Nginx, Flask, Gunicorn, Ollama,
-        MariaDB and GitHub Actions.
+        MariaDB saves the chat messages in the
+        <code>messages</code> table. I tested that the history
+        remained after refreshing and restarting the server.
     </p>
 
     <h2>3. GitHub Actions</h2>
 
     <p>
-        GitHub Actions checks my code using Ruff,
-        Pytest and Bash syntax checks.
-        When the tests pass, changes on the main branch
-        can be deployed to my server.
+        I use GitHub Actions to test and deploy my application.
+    </p>
+
+    <h3>Tests</h3>
+
+    <p>When code is pushed or a pull request is created, it runs:</p>
+
+    <ul>
+        <li>Ruff checks the Python code.</li>
+        <li>Pytest runs the tests.</li>
+        <li>Bash checks the shell script syntax.</li>
+    </ul>
+
+    <h3>Deployment</h3>
+
+    <p>
+        When changes are pushed to main, deployment starts
+        after the tests pass. Pull requests do not deploy.
+    </p>
+
+    <ol>
+        <li>Connects to my server using SSH.</li>
+        <li>Copies the files using rsync.</li>
+        <li>Installs Python requirements.</li>
+        <li>Updates the database schema.</li>
+        <li>Checks the Nginx configuration.</li>
+        <li>Restarts the application.</li>
+        <li>Tests that the website works.</li>
+    </ol>
+
+    <p>
+        GitHub Secrets are used for the connection.
+        The secret values are not shown here.
+    </p>
+
+    <h3>Workflow results</h3>
+
+    <p>
+        My GitHub Actions workflow failed 7 times during
+        development because some files were in the wrong folders.
+        I fixed the folder structure and ran the workflow again.
+        After that, both jobs passed:
+        <strong>Lint ja testit</strong> and
+        <strong>Deploy cPoutaan</strong>.
     </p>
 
     <p>
-        During development, the workflow failed 7 times.
-        Some files were in the wrong folders.
-        I fixed the folder structure, and after that
-        both jobs passed: Lint ja testit and Deploy cPoutaan.
+        I learned that the files must be in the correct folders
+        for GitHub Actions to find and run them.
     </p>
+
+    <h3>Evidence: GitHub Actions</h3>
+
+    <p>
+        Both jobs passed after I fixed the workflow.
+    </p>
+
+    <img
+        src="{{ url_for('static', filename='evidence/github-actions.png') }}"
+        alt="Successful GitHub Actions workflow"
+        style="max-width:100%; height:auto;"
+    >
 
     <p>
         <a href="https://github.com/nour4557/Viiko5linux/actions">
-            View all workflow runs, including the 7 failed runs.
+            View all workflow runs
         </a>
     </p>
 
@@ -157,82 +219,293 @@
     <p>
         The application runs as the Linux user
         <code>chatapp</code>, not as root.
-        The application files belong to ubuntu.
-        The environment file is owned by root and the
-        chatapp group, with permissions 640.
     </p>
+
+    <pre>
+User=chatapp
+Group=chatapp
+    </pre>
+
+    <p>
+        The application files belong to ubuntu.
+        The environment file belongs to root and the chatapp group.
+        Its permissions are 640.
+    </p>
+
+    <pre>
+drwxr-xr-x 4 ubuntu ubuntu 4096 /opt/chatapp
+drwxr-xr-x 6 ubuntu ubuntu 4096 /opt/chatapp/app
+-rw-r----- 1 root chatapp 264 /etc/chatapp/chatapp.env
+srwxrwx--- 1 chatapp chatapp 0 /run/chatapp/gunicorn.sock
+-rw-r--r-- 1 root root 1684 /etc/nginx/snippets/chatapp.conf
+    </pre>
+
+    <p>
+        Nginx needs permission to use the Gunicorn socket.
+    </p>
+
+    <h3>Database permissions</h3>
 
     <p>
         The database is called <code>chatapp</code>.
         The application uses the database user
-        <code>chatapp@localhost</code>, which has access
-        to the chatapp database.
+        <code>chatapp@localhost</code>.
     </p>
+
+    <pre>
+GRANT ALL PRIVILEGES ON `chatapp`.* TO `chatapp`@`localhost`
+    </pre>
 
     <p>
-        Passwords and secret values are stored on the server
-        or in GitHub Secrets. I have not published them.
+        This user has permissions on the chatapp database.
     </p>
 
-    <h2>5. Nginx and services</h2>
+    <h3>Secrets</h3>
+
+    <p>
+        Server settings are stored in
+        <code>/etc/chatapp/chatapp.env</code>.
+        GitHub connection secrets are stored in GitHub.
+        Passwords, private keys and secret values are not published.
+    </p>
+
+    <h2>5. Nginx</h2>
 
     <p>
         I added the application under <code>/viikko5/</code>
-        in Nginx without replacing my other weekly pages.
-        Nginx listens on port 80 and sends requests to
-        Gunicorn through a Unix socket.
+        using <code>/etc/nginx/snippets/chatapp.conf</code>.
     </p>
 
     <p>
-        I created a systemd service so the application
-        starts automatically after a restart.
+        The snippet is included in my existing website.
+        It does not replace my other weekly pages.
+    </p>
+
+    <p>
+        Nginx listens on port 80 and sends application requests
+        to Gunicorn through the Unix socket
+        <code>/run/chatapp/gunicorn.sock</code>.
+    </p>
+
+    <h3>Listening ports</h3>
+
+    <p>
+        I checked the ports using <code>sudo ss -ltnp</code>.
+    </p>
+
+    <pre>
+127.0.0.1:3306 mariadbd
+127.0.0.1:11434 ollama
+192.168.1.143:3306 mariadbd
+0.0.0.0:80 nginx
+127.0.0.1:33303 llama-server
+127.0.0.1:8000 gunicorn
+    </pre>
+
+    <p>
+        Ollama and Gunicorn listen on localhost.
+        Nginx handles public web requests.
+        MariaDB also listens on the server's private network address.
     </p>
 
     <h2>6. Model and server resources</h2>
 
     <p>
         I chose <code>qwen2.5:0.5b</code> because my server
-        has limited RAM. The model is about 397 MB on disk
-        and used about 486 MB of memory when running.
+        has limited RAM. I wanted to run the model without
+        affecting my other coursework applications.
+    </p>
+
+    <pre>
+NAME ID SIZE
+qwen2.5:0.5b a8b0c5157701 397 MB
+    </pre>
+
+    <p>
+        When running, the model used about 486 MB of memory
+        and 100% CPU according to <code>ollama ps</code>.
+    </p>
+
+    <h3>Memory before loading the model</h3>
+
+    <pre>
+total used free shared buff/cache available
+Mem: 1.9Gi 590Mi 649Mi 4.1Mi 826Mi 1.3Gi
+Swap: 0B 0B 0B
+    </pre>
+
+    <h3>Memory with the model running</h3>
+
+    <pre>
+total used free shared buff/cache available
+Mem: 1.9Gi 1.0Gi 152Mi 4.1Mi 873Mi 873Mi
+Swap: 0B 0B 0B
+    </pre>
+
+    <p>
+        The server has 1.9 GiB of RAM.
+        I had 873 MiB available when the model was running.
     </p>
 
     <p>
-        My server has 1.9 GiB RAM. I checked the memory
-        before and after starting the model to see how
-        much it uses.
+        In an earlier disk check, the disk had 77 GB total,
+        7 GB used and 70 GB available.
     </p>
 
-    <h2>7. Testing</h2>
+    <h2>7. Week 4 replication</h2>
+
+    <p>
+        The chatapp database exists on both Server A and Server B.
+        However, active replication was not verified.
+        The chat application currently uses the database on Server A.
+    </p>
+
+    <h2>8. Testing</h2>
+
+    <p>I tested that:</p>
 
     <ul>
-        <li>The website opens and the chat works.</li>
-        <li>The model generates answers.</li>
-        <li>Messages are saved in MariaDB.</li>
+        <li>The website opens.</li>
+        <li>The chat returns AI answers.</li>
+        <li>Messages remain after refreshing.</li>
         <li>The health check returns HTTP 200.</li>
-        <li>GitHub Actions tests and deployment passed.</li>
-        <li>I checked the service after restarting the server.</li>
+        <li>The main page returns HTTP 200.</li>
+        <li>The GitHub tests pass.</li>
+        <li>The deployment finishes successfully.</li>
+        <li>Services start after restarting the server.</li>
+        <li>The chat still works after restarting.</li>
     </ul>
 
-    <h2>8. Week 4 replication</h2>
+    <h3>Health check</h3>
+
+    <pre>
+$ curl -i http://127.0.0.1/viikko5/health
+
+HTTP/1.1 200 OK
+Server: nginx/1.28.3 (Ubuntu)
+Content-Type: text/html; charset=utf-8
+Content-Length: 41
+
+47592c9f89e062d52fb62298cafbea6c9de056f
+    </pre>
+
+    <h3>Main page</h3>
+
+    <pre>
+$ curl -I http://127.0.0.1/viikko5/
+
+HTTP/1.1 200 OK
+Server: nginx/1.28.3 (Ubuntu)
+Content-Type: text/html; charset=utf-8
+Content-Length: 9221
+    </pre>
+
+    <h3>Deployed revision</h3>
+
+    <pre>
+$ cat /opt/chatapp/app/REVISION
+
+47592c9f89e062d52fb62298cafbea6c9de056f
+    </pre>
 
     <p>
-        The chatapp database exists on both servers,
-        but I could not verify active replication.
-        The Week 5 application currently uses Server A.
+        The revision matched the health check.
+        This showed that the expected version was running.
     </p>
 
-    <h2>9. What I learned</h2>
+    <h2>9. Evidence from the server</h2>
+
+    <h3>Service status</h3>
+
+    <pre>
+● chatapp.service - LLM-chat (Flask + Gunicorn)
+Loaded: loaded (/etc/systemd/system/chatapp.service; enabled)
+Active: active (running)
+Main PID: 6465 (gunicorn)
+Memory: 75.2M
+    </pre>
+
+    <p>The service user:</p>
+
+    <pre>
+$ sudo systemctl show chatapp -p User -p Group
+
+User=chatapp
+Group=chatapp
+    </pre>
+
+    <h3>Database table</h3>
+
+    <pre>
+$ sudo mariadb -e "USE chatapp; SHOW TABLES;"
+
+Tables_in_chatapp
+messages
+    </pre>
+
+    <h3>Database permissions</h3>
+
+    <pre>
+$ sudo mariadb -e "SHOW GRANTS FOR 'chatapp'@'localhost';" 2>/dev/null | grep 'GRANT ALL PRIVILEGES'
+
+GRANT ALL PRIVILEGES ON `chatapp`.* TO `chatapp`@`localhost`
+    </pre>
+
+    <h3>Installed model</h3>
+
+    <pre>
+$ ollama list
+
+NAME ID SIZE
+qwen2.5:0.5b a8b0c5157701 397 MB
+    </pre>
+
+    <h3>Application files</h3>
 
     <p>
-        I learned how to run an AI model on Linux,
-        connect it to Flask, save messages in a database
-        and deploy an application using GitHub Actions.
-        I also learned how to fix workflow errors and
-        manage server resources.
+        The application directory contains the Python files,
+        tests, templates, static files, requirements and
+        deployment scripts.
+    </p>
+
+    <p>
+        The GitHub Actions workflow stays in GitHub and is
+        not copied to the server.
+    </p>
+
+    <h2>10. Evidence from the application</h2>
+
+    <h3>Working chat</h3>
+
+    <p>
+        I tested the chat by sending a question and checking
+        that the AI generated an answer.
+    </p>
+
+    <img
+        src="{{ url_for('static', filename='evidence/chat.png') }}"
+        alt="Working AI chat application"
+        style="max-width:100%; height:auto;"
+    >
+
+    <h2>11. What I learned</h2>
+
+    <p>
+        I learned how to run an AI model on my server and connect
+        it to a Flask application and database.
+        I also learned how GitHub Actions can test and deploy
+        changes automatically.
+    </p>
+
+    <p>
+        One problem was that my workflow failed 7 times due to
+        the folder structure in GitHub Actions.
+        After fixing it, the workflow worked.
+        I also learned that RAM is important when running AI models
+        on a small server.
     </p>
 
 </section>
-
   <script src="{{ url_for('static', filename='app.js') }}"></script>
 
 </body>
